@@ -1,29 +1,44 @@
 services:
-  db:
-    container_name: postgres
-    image: postgres:17-alpine
+  pgdatabase:
+    image: postgres:18
     environment:
-      POSTGRES_USER: 'postgres'
-      POSTGRES_PASSWORD: 'postgres'
-      POSTGRES_DB: 'ny_taxi'
-    ports:
-      - '5433:5432'
+      POSTGRES_USER: "root"
+      POSTGRES_PASSWORD: "root"
+      POSTGRES_DB: "ny_taxi"
     volumes:
-      - vol-pgdata:/var/lib/postgresql/data
+      - "ny_taxi_postgres_data:/var/lib/postgresql"
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U root -d ny_taxi"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   pgadmin:
-    container_name: pgadmin
-    image: dpage/pgadmin4:latest
+    image: dpage/pgadmin4
     environment:
-      PGADMIN_DEFAULT_EMAIL: "pgadmin@pgadmin.com"
-      PGADMIN_DEFAULT_PASSWORD: "pgadmin"
-    ports:
-      - "8080:80"
+      PGADMIN_DEFAULT_EMAIL: "admin@admin.com"
+      PGADMIN_DEFAULT_PASSWORD: "root"
     volumes:
-      - vol-pgadmin_data:/var/lib/pgadmin
+      - "pgadmin_data:/var/lib/pgadmin"
+    ports:
+      - "8085:80"
+
+  ingest:
+    image: taxi_ingest:v001
+    depends_on:
+      pgdatabase:
+        condition: service_healthy
+    command:
+      - --pg-user=root
+      - --pg-pass=root
+      - --pg-host=pgdatabase
+      - --pg-port=5432
+      - --pg-db=ny_taxi
+
+
 
 volumes:
-  vol-pgdata:
-    name: vol-pgdata
-  vol-pgadmin_data:
-    name: vol-pgadmin_data
+  ny_taxi_postgres_data:
+  pgadmin_data:
